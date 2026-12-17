@@ -1,0 +1,2065 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>雪夜: 조선 사이버펑크 액션</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b0a1f;
+            font-family: 'Noto Sans KR', sans-serif;
+            color: #f1f5f9;
+        }
+        .title-font {
+            font-family: 'Black Han Sans', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .neon-cyan {
+            text-shadow: 0 0 10px rgba(196, 181, 253, 0.9), 0 0 22px rgba(139, 92, 246, 0.6);
+        }
+        .neon-pink {
+            text-shadow: 0 0 10px rgba(244, 114, 182, 0.85), 0 0 20px rgba(244, 63, 94, 0.5);
+        }
+        .neon-gold {
+            text-shadow: 0 0 10px rgba(253, 224, 71, 0.85), 0 0 18px rgba(234, 179, 8, 0.45);
+        }
+        .cyber-panel {
+            background: rgba(17, 15, 41, 0.42);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(196, 181, 253, 0.25);
+            box-shadow: 0 0 18px rgba(15, 12, 41, 0.45), inset 0 0 10px rgba(196, 181, 253, 0.08);
+        }
+        .cyber-btn {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.45), rgba(30, 41, 59, 0.45));
+            border: 1px solid rgba(34, 211, 238, 0.55);
+            box-shadow: 0 0 8px rgba(34, 211, 238, 0.18);
+            transition: all 0.15s ease;
+        }
+        .cyber-btn:hover, .cyber-btn:active {
+            background: rgba(34, 211, 238, 0.25);
+            box-shadow: 0 0 16px rgba(34, 211, 238, 0.55);
+            transform: translateY(-1px);
+        }
+        .cyber-btn-red {
+            border-color: rgba(244, 63, 94, 0.6);
+            box-shadow: 0 0 8px rgba(244, 63, 94, 0.2);
+        }
+        .cyber-btn-red:hover, .cyber-btn-red:active {
+            background: rgba(244, 63, 94, 0.25);
+            box-shadow: 0 0 16px rgba(244, 63, 94, 0.55);
+        }
+        .touch-btn {
+            background: rgba(15, 23, 42, 0.22);
+            border: 1.5px solid rgba(34, 211, 238, 0.35);
+            backdrop-filter: blur(2px);
+            box-shadow: 0 0 8px rgba(34, 211, 238, 0.12);
+            opacity: 0.65;
+            transition: transform 0.05s, background-color 0.05s, opacity 0.1s;
+        }
+        .touch-btn:active, .touch-btn.active {
+            background: rgba(34, 211, 238, 0.35);
+            border-color: rgba(34, 211, 238, 0.85);
+            opacity: 0.92;
+            transform: scale(0.92);
+        }
+        .touch-btn-dash {
+            border-color: rgba(244, 63, 94, 0.4);
+            box-shadow: 0 0 8px rgba(244, 63, 94, 0.14);
+        }
+        .touch-btn-dash:active, .touch-btn-dash.active {
+            background: rgba(244, 63, 94, 0.35);
+            border-color: rgba(244, 63, 94, 0.9);
+        }
+        .touch-btn-iaido {
+            border-color: rgba(250, 204, 21, 0.45);
+            box-shadow: 0 0 10px rgba(250, 204, 21, 0.16);
+        }
+        .touch-btn-iaido.ready {
+            background: rgba(250, 204, 21, 0.16);
+            border-color: rgba(250, 204, 21, 0.75);
+            box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+            opacity: 0.82;
+        }
+        .touch-btn-iaido:active, .touch-btn-iaido.active {
+            background: rgba(250, 204, 21, 0.36);
+            border-color: rgba(253, 224, 71, 0.95);
+            opacity: 0.95;
+            transform: scale(0.92);
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+    <!-- 메인 게임 캔버스 -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 상단 HUD -->
+    <div id="hud" class="fixed top-0 left-0 right-0 p-3 sm:p-4 flex justify-between items-start pointer-events-none z-20">
+        <!-- 좌측: 훈련장 진행도, 남은 시간, 적 수, 발도 게이지 -->
+        <div class="flex flex-col gap-1.5 pointer-events-auto">
+            <div class="cyber-panel px-3 py-1.5 rounded-xl flex items-center gap-3">
+                <span id="stageDisplay" class="title-font text-base sm:text-xl text-violet-300 neon-cyan tracking-wider">훈련장 1/3 · 웨이브 1/3</span>
+                <span class="text-slate-600">|</span>
+                <span id="timerDisplay" class="font-mono text-base sm:text-lg font-bold text-amber-300 neon-gold">35.00s</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="cyber-panel px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold text-rose-400">
+                    남은 적: <span id="remainDisplay" class="text-white">0</span> · 처치: <span id="killDisplay" class="text-white">0</span>
+                </div>
+                <div class="cyber-panel px-2.5 py-1.5 rounded-lg flex items-center gap-2">
+                    <span class="text-xs font-black text-amber-300">발도</span>
+                    <div class="w-24 sm:w-28 h-2.5 bg-slate-900 rounded-full overflow-hidden border border-amber-400/40">
+                        <div id="iaidoGaugeBar" class="h-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all duration-75" style="width: 0%;"></div>
+                    </div>
+                    <span id="iaidoGaugeText" class="font-mono text-xs font-bold text-amber-200">0%</span>
+                </div>
+                <div id="comboBadge" class="hidden cyber-panel px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black text-amber-300 border-amber-400 animate-pulse">
+                    <span id="comboCount">2</span> COMBO!
+                </div>
+            </div>
+        </div>
+
+        <!-- 우측: 유틸리티 버튼 -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button id="btnHome" type="button" class="cyber-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-violet-200 border-violet-400/70" title="시작 화면으로 돌아가기">
+                🏠 <span class="hidden sm:inline">시작 화면</span>
+            </button>
+            <button id="btnSound" type="button" class="cyber-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-cyan-300 flex items-center gap-1" title="사운드 켜기/끄기">
+                <span id="soundIcon">🔊</span> <span class="hidden sm:inline">BGM/SFX</span>
+            </button>
+            <button id="btnGuide" type="button" class="cyber-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-amber-300 border-amber-400/60" title="조작법 보기">
+                ❓ <span class="hidden sm:inline">조작법</span>
+            </button>
+            <button id="btnRestart" type="button" class="cyber-btn cyber-btn-red px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-rose-300" title="현재 코스 재시작 (R)">
+                ↻ <span class="hidden sm:inline">재시작</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 하단 컨트롤 오버레이 -->
+    <div id="mobileControls" class="fixed bottom-4 left-4 right-4 flex justify-between items-end pointer-events-none z-20 sm:opacity-95">
+        <!-- 좌측: 좌우 이동 -->
+        <div class="flex gap-3.5 pointer-events-auto">
+            <button id="btnLeft" type="button" class="touch-btn w-20 h-20 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-3xl text-cyan-300 font-black">
+                ◀
+            </button>
+            <button id="btnRight" type="button" class="touch-btn w-20 h-20 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-3xl text-cyan-300 font-black">
+                ▶
+            </button>
+        </div>
+
+        <!-- 중앙 조작 안내 -->
+        <div class="hidden xl:block text-xs text-violet-200/80 bg-slate-950/70 px-3.5 py-1.5 rounded-full border border-violet-400/30 mb-2">
+            A/D·◀/▶ 이동 · W/▲/Space 점프 · Shift 대시 · J/Z 기본공격(+50%·탄환반사) · K/X 발도(첫발도·연속발도 자동추적 · 무적)
+        </div>
+
+        <!-- 우측: 공격, 발도, 대시, 점프 -->
+        <div class="flex gap-2.5 sm:gap-3.5 pointer-events-auto">
+            <button id="btnAttack" type="button" class="touch-btn w-20 h-20 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center text-sky-300 font-black">
+                <span class="text-xl leading-none">⚔</span>
+                <span class="text-xs mt-1">공격</span>
+            </button>
+            <button id="btnIaido" type="button" class="touch-btn touch-btn-iaido w-20 h-20 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center text-amber-300 font-black">
+                <span class="text-xl leading-none">🗡</span>
+                <span class="text-xs mt-1">발도</span>
+            </button>
+            <button id="btnDash" type="button" class="touch-btn touch-btn-dash w-20 h-20 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center text-rose-300 font-black">
+                <span class="text-xl leading-none">⚡</span>
+                <span class="text-xs mt-1">대시</span>
+            </button>
+            <button id="btnJump" type="button" class="touch-btn w-20 h-20 sm:w-16 sm:h-16 rounded-2xl flex flex-col items-center justify-center text-cyan-300 font-black">
+                <span class="text-xl leading-none">▲</span>
+                <span class="text-xs mt-1">점프</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 튜토리얼 안내 배너 -->
+    <div id="tutorialBanner" class="hidden fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 pointer-events-none w-[92%] max-w-xl">
+        <div class="cyber-panel px-4 py-2.5 rounded-xl border-amber-400/50 text-center">
+            <div id="tutorialStepTitle" class="text-xs font-black tracking-wider text-amber-300">TUTORIAL · STEP 1</div>
+            <div id="tutorialStepDesc" class="text-sm sm:text-base font-bold text-white mt-0.5">좌우 이동과 2단 점프, 대시로 기동을 익혀보세요!</div>
+        </div>
+    </div>
+
+    <!-- 시작 화면 모달 -->
+    <div id="startModal" class="fixed inset-0 bg-[#0b0a1f]/75 backdrop-blur-sm flex items-center justify-center p-4 z-40">
+        <div class="cyber-panel max-w-md w-full rounded-2xl p-6 sm:p-8 text-center border-violet-300/40 relative overflow-hidden">
+            <div class="text-xs font-bold tracking-[0.25em] text-violet-300 mb-2">TRAINING ARENA · WINTER NOCTURNE</div>
+            <h1 class="title-font text-4xl sm:text-5xl text-white mb-2 tracking-wide">
+                <span class="text-violet-200 neon-cyan">雪夜</span>
+            </h1>
+            <p class="text-sm sm:text-base text-indigo-100/85 mb-8">
+                연습장 전장에 빠르게 등장하는 드론을 제한 시간 내에 모두 처치하세요!
+            </p>
+
+            <div class="flex flex-col gap-3">
+                <button id="btnStartGame" type="button" class="w-full py-4 rounded-xl title-font text-xl tracking-wider bg-gradient-to-r from-violet-400 to-rose-500 text-slate-950 font-black shadow-[0_0_25px_rgba(196,181,253,0.55)] hover:brightness-110 active:scale-95 transition cursor-pointer">
+                    게임 시작
+                </button>
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="btnStartTutorial" type="button" class="py-3.5 rounded-xl title-font text-lg tracking-wider cyber-btn border-amber-400/70 text-amber-200 font-black active:scale-95 transition cursor-pointer">
+                        튜토리얼
+                    </button>
+                    <button id="btnStartGuide" type="button" class="py-3.5 rounded-xl title-font text-lg tracking-wider cyber-btn text-cyan-200 font-black active:scale-95 transition cursor-pointer">
+                        조작 방법
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 조작법 안내 모달 -->
+    <div id="guideModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="cyber-panel max-w-md w-full rounded-2xl p-6 text-left">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="title-font text-2xl text-cyan-400 neon-cyan">전투 교범 (조작 가이드)</h2>
+                <button id="btnCloseGuide" type="button" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-200 mb-6">
+                <li class="p-2.5 rounded-lg bg-slate-900/80 border border-cyan-500/20">
+                    <strong class="text-cyan-400">1. 기동 & 무적 대시</strong><br>
+                    <b>A/D(◀/▶)</b>로 달리고 <b>W(▲/Space)</b>로 2단 점프, <b>Shift/대시</b>로 전방 대시하며 짧은 무적 판정을 얻습니다.
+                </li>
+                <li class="p-2.5 rounded-lg bg-slate-900/80 border border-sky-500/20">
+                    <strong class="text-sky-400">2. 기본 검격 & 탄환 튕겨내기</strong><br>
+                    <b>J/Z/공격 버튼</b>으로 눈꽃 검격을 날립니다. 적 피격 시 발도 게이지가 <b>50%</b> 충전되며, 날아오는 적 탄환을 쳐내 눈꽃 반사탄으로 되돌려 보냅니다.
+                </li>
+                <li class="p-2.5 rounded-lg bg-slate-900/80 border border-amber-500/20">
+                    <strong class="text-amber-300">3. 발도 일섬 (무적 · 발판 관통 · 연속 발도)</strong><br>
+                    게이지 100%일 때 <b>K/X/발도 버튼</b>으로 발동합니다. 발도 중엔 무적 상태가 되며 공중 발판을 뚫고 주변 적을 자동 추적해 베어 넘깁니다.
+                </li>
+            </ul>
+            <button id="btnResumeGuide" type="button" class="w-full py-2.5 rounded-xl cyber-btn font-bold text-cyan-300">
+                확인
+            </button>
+        </div>
+    </div>
+
+    <!-- 스테이지 클리어 모달 -->
+    <div id="clearModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 z-40">
+        <div class="cyber-panel max-w-md w-full rounded-2xl p-6 sm:p-8 text-center border-amber-400/50">
+            <div class="text-xs font-bold tracking-widest text-amber-400 mb-1">TRAINING CLEAR</div>
+            <h2 id="clearTitle" class="title-font text-3xl sm:text-4xl text-white mb-4 neon-cyan">훈련장 1단계 완료!</h2>
+
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-700">
+                    <div class="text-xs text-slate-400">소요 시간</div>
+                    <div id="clearTime" class="font-mono text-xl font-bold text-amber-300 mt-1">00:12.45</div>
+                </div>
+                <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-700">
+                    <div class="text-xs text-slate-400">총 처치</div>
+                    <div id="clearKills" class="font-mono text-xl font-bold text-rose-400 mt-1">8 기</div>
+                </div>
+            </div>
+
+            <button id="btnNextStage" type="button" class="w-full py-3.5 rounded-xl title-font text-xl tracking-wider bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950 font-black shadow-[0_0_20px_rgba(251,191,36,0.5)] hover:brightness-110 transition">
+                다음 훈련 코스 ▶
+            </button>
+            <button id="btnRetryTutorial" type="button" class="hidden w-full mt-3 py-3 rounded-xl title-font text-lg tracking-wider cyber-btn border-amber-400/70 text-amber-200 font-black transition cursor-pointer">
+                튜토리얼 다시 하기 ↻
+            </button>
+            <button id="btnClearHome" type="button" class="w-full mt-3 py-3 rounded-xl title-font text-lg tracking-wider cyber-btn border-violet-400/70 text-violet-200 font-black transition cursor-pointer">
+                시작 화면으로
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            /**
+             * ============================================================================
+             * 1. 사운드 엔진 (Web Audio API 기반 합성음, 외부 리소스 없음)
+             * ============================================================================
+             */
+            class SoundEngine {
+                constructor() {
+                    this.ctx = null;
+                    this.enabled = true;
+                    this.bgmInterval = null;
+                    this.step = 0;
+                }
+
+                init() {
+                    try {
+                        if (!this.ctx) {
+                            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                            if (AudioCtx) this.ctx = new AudioCtx();
+                        }
+                        if (this.ctx && this.ctx.state === 'suspended') {
+                            this.ctx.resume();
+                        }
+                    } catch (_) {}
+                }
+
+                toggle() {
+                    this.enabled = !this.enabled;
+                    if (!this.enabled) {
+                        this.stopBGM();
+                    } else {
+                        this.init();
+                        this.startBGM();
+                    }
+                    return this.enabled;
+                }
+
+                playTone(type, freqStart, freqEnd, duration, volume) {
+                    if (!this.enabled || !this.ctx) return;
+                    try {
+                        const now = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = type;
+                        osc.frequency.setValueAtTime(freqStart, now);
+                        osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+                        gain.gain.setValueAtTime(volume, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + duration + 0.01);
+                    } catch (_) {}
+                }
+
+                playSlash() {
+                    this.playTone('triangle', 760, 190, 0.11, 0.16);
+                }
+
+                playIaido() {
+                    this.playTone('sawtooth', 1650, 240, 0.15, 0.22);
+                }
+
+                playDash() {
+                    this.playTone('sine', 320, 680, 0.12, 0.15);
+                }
+
+                playExecute() {
+                    this.playTone('sawtooth', 240, 48, 0.22, 0.24);
+                }
+
+                playJump() {
+                    this.playTone('sine', 210, 500, 0.11, 0.13);
+                }
+
+                playClear() {
+                    if (!this.enabled || !this.ctx) return;
+                    const notes = [440, 554.37, 659.25, 880];
+                    notes.forEach((freq, idx) => {
+                        setTimeout(() => {
+                            this.playTone('triangle', freq, freq * 1.01, 0.28, 0.16);
+                        }, idx * 90);
+                    });
+                }
+
+                playPluckNote(freq, duration, volume) {
+                    if (!this.enabled || !this.ctx) return;
+                    try {
+                        const now = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const subOsc = this.ctx.createOscillator();
+                        const filter = this.ctx.createBiquadFilter();
+                        const gain = this.ctx.createGain();
+
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now);
+
+                        subOsc.type = 'triangle';
+                        subOsc.frequency.setValueAtTime(freq * 2.0, now);
+
+                        filter.type = 'highpass';
+                        filter.frequency.setValueAtTime(280, now);
+
+                        gain.gain.setValueAtTime(0.0005, now);
+                        gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+                        gain.gain.exponentialRampToValueAtTime(0.0004, now + duration);
+
+                        osc.connect(filter);
+                        subOsc.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(this.ctx.destination);
+
+                        osc.start(now);
+                        subOsc.start(now);
+                        osc.stop(now + duration + 0.03);
+                        subOsc.stop(now + duration + 0.03);
+                    } catch (_) {}
+                }
+
+                playColdHiHat(volume) {
+                    if (!this.enabled || !this.ctx) return;
+                    try {
+                        const now = this.ctx.currentTime;
+                        const bufferSize = Math.floor(this.ctx.sampleRate * 0.035);
+                        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                        const data = buffer.getChannelData(0);
+                        for (let i = 0; i < bufferSize; i++) {
+                            data[i] = Math.random() * 2 - 1;
+                        }
+                        const noise = this.ctx.createBufferSource();
+                        noise.buffer = buffer;
+
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = 'highpass';
+                        filter.frequency.setValueAtTime(6800, now);
+
+                        const gain = this.ctx.createGain();
+                        gain.gain.setValueAtTime(volume, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.035);
+
+                        noise.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        noise.start(now);
+                    } catch (_) {}
+                }
+
+                playDarkBass(freq, duration, volume) {
+                    if (!this.enabled || !this.ctx) return;
+                    try {
+                        const now = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const filter = this.ctx.createBiquadFilter();
+                        const gain = this.ctx.createGain();
+
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(freq, now);
+
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(360, now);
+                        filter.frequency.exponentialRampToValueAtTime(110, now + duration);
+
+                        gain.gain.setValueAtTime(volume, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+                        osc.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(this.ctx.destination);
+
+                        osc.start(now);
+                        osc.stop(now + duration + 0.02);
+                    } catch (_) {}
+                }
+
+                playPadChord(freqs, duration, volume) {
+                    if (!this.enabled || !this.ctx) return;
+                    try {
+                        const now = this.ctx.currentTime;
+                        freqs.forEach((f) => {
+                            const osc = this.ctx.createOscillator();
+                            const filter = this.ctx.createBiquadFilter();
+                            const gain = this.ctx.createGain();
+
+                            osc.type = 'triangle';
+                            osc.frequency.setValueAtTime(f, now);
+
+                            filter.type = 'lowpass';
+                            filter.frequency.setValueAtTime(290, now);
+
+                            gain.gain.setValueAtTime(0.0005, now);
+                            gain.gain.linearRampToValueAtTime(volume, now + 0.35);
+                            gain.gain.exponentialRampToValueAtTime(0.0005, now + duration);
+
+                            osc.connect(filter);
+                            filter.connect(gain);
+                            gain.connect(this.ctx.destination);
+
+                            osc.start(now);
+                            osc.stop(now + duration + 0.06);
+                        });
+                    } catch (_) {}
+                }
+
+                startBGM() {
+                    if (!this.enabled || this.bgmInterval) return;
+                    const bassLine = [
+                        82.41, 82.41, 164.81, 82.41,  82.41, 82.41, 146.83, 82.41,
+                        65.41, 65.41, 130.81, 65.41,  73.42, 73.42, 87.31,  73.42
+                    ];
+                    const crystalArp = [
+                        659.25, 0, 783.99, 987.77,  1046.50, 987.77, 783.99, 0,
+                        659.25, 0, 783.99, 987.77,  1174.66, 987.77, 783.99, 659.25,
+                        523.25, 0, 659.25, 783.99,  987.77,  783.99, 659.25, 0,
+                        587.33, 0, 698.46, 880.00,  987.77,  880.00, 698.46, 659.25
+                    ];
+                    const padChords = [
+                        [82.41, 123.47, 196.00],
+                        [65.41, 98.00, 164.81],
+                        [73.42, 110.00, 174.61],
+                        [82.41, 130.81, 174.61]
+                    ];
+
+                    this.bgmInterval = setInterval(() => {
+                        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+
+                        if (this.step % 16 === 0) {
+                            const chord = padChords[Math.floor(this.step / 16) % padChords.length];
+                            this.playPadChord(chord, 2.2, 0.022);
+                        }
+
+                        const bassFreq = bassLine[this.step % bassLine.length];
+                        if (bassFreq > 0) {
+                            this.playDarkBass(bassFreq, 0.13, 0.058);
+                        }
+
+                        if (this.step % 2 === 1) {
+                            this.playColdHiHat(this.step % 4 === 3 ? 0.026 : 0.014);
+                        }
+
+                        const arpFreq = crystalArp[this.step % crystalArp.length];
+                        if (arpFreq > 0) {
+                            this.playPluckNote(arpFreq, 0.34, 0.032);
+                        }
+
+                        this.step++;
+                    }, 135);
+                }
+
+                stopBGM() {
+                    if (this.bgmInterval) {
+                        clearInterval(this.bgmInterval);
+                        this.bgmInterval = null;
+                    }
+                }
+            }
+
+            const sound = new SoundEngine();
+
+            /**
+             * ============================================================================
+             * 2. 스테이지 & 튜토리얼 데이터
+             * ============================================================================
+             */
+            const STAGES = [
+                {
+                    name: "훈련장 1단계: 설원 전초기지",
+                    timeLimit: 38.0,
+                    spawn: { x: 640, y: 420 },
+                    platforms: [
+                        { x: 140, y: 500, w: 1000, h: 48, roof: true },
+                        { x: 240, y: 370, w: 220, h: 24, roof: true },
+                        { x: 820, y: 370, w: 220, h: 24, roof: true },
+                        { x: 520, y: 260, w: 240, h: 24, roof: true }
+                    ],
+                    waves: [
+                        [
+                            { x: 340, y: 430, range: 60, speed: 2.0, shootRate: 2.6 },
+                            { x: 940, y: 430, range: 60, speed: 2.0, shootRate: 2.6 }
+                        ],
+                        [
+                            { x: 350, y: 300, range: 75, speed: 2.4, shootRate: 2.2 },
+                            { x: 640, y: 190, range: 85, speed: 2.5, shootRate: 2.3 },
+                            { x: 930, y: 300, range: 75, speed: 2.4, shootRate: 2.2 }
+                        ],
+                        [
+                            { x: 280, y: 430, range: 90, speed: 2.8, shootRate: 2.0 },
+                            { x: 540, y: 320, range: 90, speed: 2.6, shootRate: 1.9 },
+                            { x: 740, y: 320, range: 90, speed: 2.6, shootRate: 1.9 },
+                            { x: 1000, y: 430, range: 90, speed: 2.8, shootRate: 2.0 }
+                        ]
+                    ]
+                },
+                {
+                    name: "훈련장 2단계: 월하 누각 회랑",
+                    timeLimit: 42.0,
+                    spawn: { x: 640, y: 420 },
+                    platforms: [
+                        { x: 100, y: 510, w: 1080, h: 48, roof: true },
+                        { x: 180, y: 380, w: 210, h: 24, roof: true },
+                        { x: 890, y: 380, w: 210, h: 24, roof: true },
+                        { x: 470, y: 270, w: 340, h: 24, roof: true },
+                        { x: 270, y: 170, w: 160, h: 22, roof: true },
+                        { x: 850, y: 170, w: 160, h: 22, roof: true }
+                    ],
+                    waves: [
+                        [
+                            { x: 280, y: 310, range: 80, speed: 2.6, shootRate: 2.1 },
+                            { x: 640, y: 200, range: 110, speed: 2.8, shootRate: 2.0 },
+                            { x: 1000, y: 310, range: 80, speed: 2.6, shootRate: 2.1 }
+                        ],
+                        [
+                            { x: 350, y: 110, range: 70, speed: 3.0, shootRate: 1.9 },
+                            { x: 930, y: 110, range: 70, speed: 3.0, shootRate: 1.9 },
+                            { x: 480, y: 440, range: 120, speed: 3.1, shootRate: 1.8 },
+                            { x: 800, y: 440, range: 120, speed: 3.1, shootRate: 1.8 }
+                        ],
+                        [
+                            { x: 220, y: 440, range: 95, speed: 3.2, shootRate: 1.7 },
+                            { x: 450, y: 210, range: 100, speed: 3.2, shootRate: 1.7 },
+                            { x: 830, y: 210, range: 100, speed: 3.2, shootRate: 1.7 },
+                            { x: 1060, y: 440, range: 95, speed: 3.2, shootRate: 1.7 },
+                            { x: 640, y: 350, range: 130, speed: 3.4, shootRate: 1.6 }
+                        ]
+                    ]
+                },
+                {
+                    name: "훈련장 3단계: 빙결 천상 결전",
+                    timeLimit: 45.0,
+                    spawn: { x: 640, y: 430 },
+                    platforms: [
+                        { x: 80, y: 520, w: 1120, h: 48, roof: true },
+                        { x: 160, y: 390, w: 200, h: 24, roof: true },
+                        { x: 920, y: 390, w: 200, h: 24, roof: true },
+                        { x: 480, y: 320, w: 320, h: 24, roof: true },
+                        { x: 260, y: 210, w: 200, h: 22, roof: true },
+                        { x: 820, y: 210, w: 200, h: 22, roof: true },
+                        { x: 550, y: 120, w: 180, h: 22, roof: true }
+                    ],
+                    waves: [
+                        [
+                            { x: 260, y: 320, range: 90, speed: 3.0, shootRate: 1.8 },
+                            { x: 640, y: 250, range: 120, speed: 3.2, shootRate: 1.7 },
+                            { x: 1020, y: 320, range: 90, speed: 3.0, shootRate: 1.8 },
+                            { x: 640, y: 70, range: 80, speed: 3.0, shootRate: 1.8 }
+                        ],
+                        [
+                            { x: 360, y: 150, range: 90, speed: 3.4, shootRate: 1.6 },
+                            { x: 920, y: 150, range: 90, speed: 3.4, shootRate: 1.6 },
+                            { x: 320, y: 450, range: 140, speed: 3.5, shootRate: 1.5 },
+                            { x: 960, y: 450, range: 140, speed: 3.5, shootRate: 1.5 },
+                            { x: 640, y: 450, range: 150, speed: 3.6, shootRate: 1.5 }
+                        ],
+                        [
+                            { x: 200, y: 450, range: 110, speed: 3.6, shootRate: 1.4 },
+                            { x: 1080, y: 450, range: 110, speed: 3.6, shootRate: 1.4 },
+                            { x: 360, y: 260, range: 120, speed: 3.7, shootRate: 1.4 },
+                            { x: 920, y: 260, range: 120, speed: 3.7, shootRate: 1.4 },
+                            { x: 640, y: 180, range: 140, speed: 3.8, shootRate: 1.3 },
+                            { x: 640, y: 450, range: 160, speed: 3.8, shootRate: 1.3 }
+                        ]
+                    ]
+                }
+            ];
+
+            const TUTORIAL_STAGE = {
+                name: "전투 교범 튜토리얼",
+                timeLimit: 999.0,
+                spawn: { x: 640, y: 420 },
+                platforms: [
+                    { x: 140, y: 500, w: 1000, h: 48, roof: true },
+                    { x: 250, y: 370, w: 220, h: 24, roof: true },
+                    { x: 810, y: 370, w: 220, h: 24, roof: true },
+                    { x: 520, y: 260, w: 240, h: 24, roof: true }
+                ],
+                steps: [
+                    {
+                        title: "TUTORIAL · 1/4 기본 기동",
+                        desc: "좌우 이동(A/D), 2단 점프(W/Space), 대시(Shift)를 한 번씩 사용해 보세요!",
+                        enemies: []
+                    },
+                    {
+                        title: "TUTORIAL · 2/4 기본 검격 & 게이지 충전",
+                        desc: "공격 버튼(J/Z)으로 눈꽃 검격을 날려 드론을 베고 발도 게이지 100%를 채우세요!",
+                        enemies: [
+                            { x: 430, y: 440, range: 35, speed: 1.4, shootRate: 0 },
+                            { x: 850, y: 440, range: 35, speed: 1.4, shootRate: 0 }
+                        ]
+                    },
+                    {
+                        title: "TUTORIAL · 3/4 탄환 튕겨내기 (리플렉트)",
+                        desc: "드론이 쏘는 붉은 탄환을 기본 공격(J/Z)으로 쳐내 눈꽃 탄환으로 반사시켜 처치하세요!",
+                        enemies: [
+                            { x: 960, y: 435, range: 0, speed: 0, shootRate: 1.6, stationary: true }
+                        ]
+                    },
+                    {
+                        title: "TUTORIAL · 4/4 발도 일섬 & 연속 발도",
+                        desc: "발도(K/X)로 공중 발판을 뚫고 드론을 벤 뒤, 공중에서 연속 발도로 남은 드론까지 처치하세요!",
+                        enemies: [
+                            { x: 420, y: 310, range: 30, speed: 1.3, shootRate: 0 },
+                            { x: 640, y: 195, range: 30, speed: 1.3, shootRate: 0 },
+                            { x: 860, y: 310, range: 30, speed: 1.3, shootRate: 0 }
+                        ]
+                    }
+                ]
+            };
+
+            /**
+             * ============================================================================
+             * 3. 캔버스 및 게임 상태 초기화
+             * ============================================================================
+             */
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            const state = {
+                running: false,
+                paused: false,
+                isTutorial: false,
+                tutorialStep: 0,
+                tutFlags: { moved: false, jumped: false, dashed: false, reflected: false },
+                stageIdx: 0,
+                waveIdx: 0,
+                timeRemaining: 38.0,
+                timeElapsed: 0,
+                kills: 0,
+                combo: 0,
+                comboTimer: 0,
+                hitstopTimer: 0,
+                shakeTime: 0,
+                shakeIntensity: 0,
+                camera: { x: 0, y: 0 },
+                keys: { left: false, right: false },
+                canAirJump: true,
+                canDash: true,
+                dashInvulnTimer: 0,
+                attackCooldown: 0,
+                attackSwingTimer: 0,
+                iaidoGauge: 0,
+                iaidoActive: false,
+                iaidoTimer: 0,
+                iaidoDirX: 1,
+                iaidoDirY: 0,
+                iaidoComboTimer: 0,
+                iaidoComboCount: 0,
+                iaidoHitIds: new Set()
+            };
+
+            const player = {
+                x: 640,
+                y: 420,
+                vx: 0,
+                vy: 0,
+                radius: 15,
+                grounded: false,
+                facing: 1,
+                afterimages: []
+            };
+
+            let currentPlatforms = [];
+            let currentEnemies = [];
+            let projectiles = [];
+            let particles = [];
+            let slashEffects = [];
+            let snowflakes = [];
+            let bgTrees = [];
+            let bgStreetlights = [];
+            let bgBuildings = [];
+
+            function initEnvironment() {
+                snowflakes = [];
+                for (let i = 0; i < 160; i++) {
+                    const isBokeh = Math.random() > 0.8;
+                    snowflakes.push({
+                        x: Math.random() * 2000,
+                        y: Math.random() * 1200,
+                        r: isBokeh ? (3.5 + Math.random() * 4.0) : (1.2 + Math.random() * 2.2),
+                        speedY: isBokeh ? (1.4 + Math.random() * 1.5) : (0.8 + Math.random() * 1.4),
+                        drift: (Math.random() - 0.5) * 0.7,
+                        phase: Math.random() * Math.PI * 2,
+                        alpha: isBokeh ? (0.25 + Math.random() * 0.3) : (0.5 + Math.random() * 0.4),
+                        isBokeh
+                    });
+                }
+
+                bgBuildings = [];
+                for (let i = 0; i < 18; i++) {
+                    bgBuildings.push({
+                        x: i * 260 - 300,
+                        w: 140 + Math.random() * 110,
+                        h: 210 + Math.random() * 230,
+                        layer: i % 2 === 0 ? 0.16 : 0.28
+                    });
+                }
+
+                bgTrees = [];
+                for (let i = 0; i < 32; i++) {
+                    const layer = i % 3 === 0 ? 0.38 : (i % 3 === 1 ? 0.54 : 0.7);
+                    const treeH = 250 + Math.random() * 230;
+                    const branches = [];
+                    for (let b = 0; b < 6; b++) {
+                        const ratio = 0.25 + (b / 6) * 0.65;
+                        const side = b % 2 === 0 ? 1 : -1;
+                        branches.push({
+                            yOffset: treeH * ratio,
+                            len: (45 + Math.random() * 55) * (1.15 - ratio * 0.5),
+                            angle: side * (0.45 + Math.random() * 0.4)
+                        });
+                    }
+                    bgTrees.push({
+                        x: i * 170 - 250,
+                        h: treeH,
+                        trunkW: 8 + Math.random() * 7,
+                        layer,
+                        branches
+                    });
+                }
+
+                bgStreetlights = [];
+                for (let i = 0; i < 16; i++) {
+                    const layer = i % 2 === 0 ? 0.48 : 0.64;
+                    bgStreetlights.push({
+                        x: i * 320 + 60,
+                        h: layer > 0.55 ? 240 : 195,
+                        layer,
+                        flickerPhase: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+            initEnvironment();
+
+            function spawnWaveEnemies(waveList) {
+                currentEnemies = waveList.map((e, idx) => ({
+                    id: `${state.stageIdx}_${state.waveIdx}_${idx}_${Math.random()}`,
+                    startX: e.x,
+                    startY: e.y,
+                    x: e.x,
+                    y: e.y,
+                    range: e.range || 0,
+                    speed: e.speed || 0,
+                    shootRate: e.shootRate || 0,
+                    shootTimer: (e.shootRate || 2.0) * (0.45 + Math.random() * 0.4),
+                    stationary: !!e.stationary,
+                    phase: Math.random() * Math.PI * 2,
+                    radius: 21,
+                    alive: true
+                }));
+            }
+
+            function loadTutorialStep(stepIndex) {
+                state.tutorialStep = stepIndex;
+                const step = TUTORIAL_STAGE.steps[stepIndex];
+                if (!step) {
+                    completeStage();
+                    return;
+                }
+
+                document.getElementById('tutorialBanner').classList.remove('hidden');
+                document.getElementById('tutorialStepTitle').textContent = step.title;
+                document.getElementById('tutorialStepDesc').textContent = step.desc;
+
+                projectiles = [];
+                state.iaidoActive = false;
+                state.iaidoComboTimer = 0;
+                state.iaidoComboCount = 0;
+
+                if (stepIndex === 0) {
+                    state.tutFlags = { moved: false, jumped: false, dashed: false, reflected: false };
+                    state.iaidoGauge = 0;
+                } else if (stepIndex === 1) {
+                    state.iaidoGauge = 0;
+                } else if (stepIndex === 2) {
+                    state.tutFlags.reflected = false;
+                    state.iaidoGauge = 50;
+                    player.x = 340;
+                    player.y = 435;
+                    player.vx = 0;
+                    player.vy = 0;
+                    player.facing = 1;
+                } else if (stepIndex === 3) {
+                    state.iaidoGauge = 100;
+                    player.x = 640;
+                    player.y = 435;
+                    player.vx = 0;
+                    player.vy = 0;
+                }
+
+                spawnWaveEnemies(step.enemies);
+                updateHUD();
+            }
+
+            function loadStage(index, tutorialMode = false) {
+                state.isTutorial = tutorialMode;
+                state.waveIdx = 0;
+                state.timeElapsed = 0;
+                state.kills = 0;
+                state.combo = 0;
+                state.comboTimer = 0;
+                state.hitstopTimer = 0;
+                state.canAirJump = true;
+                state.canDash = true;
+                state.dashInvulnTimer = 0;
+                state.attackCooldown = 0;
+                state.attackSwingTimer = 0;
+                state.iaidoGauge = 0;
+                state.iaidoActive = false;
+                state.iaidoTimer = 0;
+                state.iaidoComboTimer = 0;
+                state.iaidoComboCount = 0;
+                state.iaidoHitIds.clear();
+
+                particles = [];
+                slashEffects = [];
+                projectiles = [];
+                player.afterimages = [];
+
+                if (tutorialMode) {
+                    state.stageIdx = 0;
+                    state.timeRemaining = TUTORIAL_STAGE.timeLimit;
+                    player.x = TUTORIAL_STAGE.spawn.x;
+                    player.y = TUTORIAL_STAGE.spawn.y;
+                    player.vx = 0;
+                    player.vy = 0;
+                    player.grounded = false;
+                    currentPlatforms = TUTORIAL_STAGE.platforms.map(p => ({ ...p }));
+                    loadTutorialStep(0);
+                } else {
+                    document.getElementById('tutorialBanner').classList.add('hidden');
+                    state.stageIdx = index % STAGES.length;
+                    const stageData = STAGES[state.stageIdx];
+                    state.timeRemaining = stageData.timeLimit;
+                    player.x = stageData.spawn.x;
+                    player.y = stageData.spawn.y;
+                    player.vx = 0;
+                    player.vy = 0;
+                    player.grounded = false;
+                    currentPlatforms = stageData.platforms.map(p => ({ ...p }));
+                    spawnWaveEnemies(stageData.waves[0]);
+                }
+
+                state.camera.x = player.x - width * 0.5;
+                state.camera.y = player.y - height * 0.56;
+                updateHUD();
+            }
+
+            /**
+             * ============================================================================
+             * 4. 액션 & 전투 메커니즘 (대시 무적, 기본 공격 & 탄환 반사, 발도 일섬)
+             * ============================================================================
+             */
+            function addIaidoGauge(amount) {
+                state.iaidoGauge = Math.min(100, state.iaidoGauge + amount);
+            }
+
+            function triggerJump() {
+                if (!state.running || state.paused || state.iaidoActive) return;
+                if (state.isTutorial) state.tutFlags.jumped = true;
+
+                if (player.grounded) {
+                    player.vy = -650;
+                    player.grounded = false;
+                    sound.playJump();
+                    spawnParticles(player.x, player.y + player.radius, '#cbd5e1', 8, 140);
+                } else if (state.canAirJump) {
+                    player.vy = -610;
+                    state.canAirJump = false;
+                    sound.playJump();
+                    spawnParticles(player.x, player.y + player.radius, '#38bdf8', 12, 200);
+                }
+            }
+
+            function triggerDash() {
+                if (!state.running || state.paused || state.iaidoActive) return;
+                if (!state.canDash) return;
+
+                if (state.isTutorial) state.tutFlags.dashed = true;
+
+                state.canDash = false;
+                state.dashInvulnTimer = 0.24; // 대시 중 0.24초 무적
+                const dashDir = state.keys.left ? -1 : (state.keys.right ? 1 : player.facing);
+                player.facing = dashDir;
+                player.vx = dashDir * 860;
+                player.vy = -90;
+                player.grounded = false;
+
+                sound.playDash();
+                triggerShake(0.08, 4);
+                spawnParticles(player.x, player.y, '#f43f5e', 14, 260);
+            }
+
+            function triggerNormalAttack() {
+                if (!state.running || state.paused || state.iaidoActive) return;
+                if (state.attackCooldown > 0) return;
+
+                state.attackCooldown = 0.24;
+                state.attackSwingTimer = 0.16;
+                sound.playSlash();
+
+                const attackDir = state.keys.left ? -1 : (state.keys.right ? 1 : player.facing);
+                player.facing = attackDir;
+
+                const hitCenterX = player.x + attackDir * 48;
+                const hitCenterY = player.y - 4;
+                const hitRadius = 64;
+
+                spawnSlashEffect(hitCenterX, hitCenterY, attackDir === 1 ? 0.25 : Math.PI - 0.25, '#e0f2fe', 78);
+                spawnParticles(hitCenterX, hitCenterY, '#bae6fd', 10, 220);
+
+                // 1) 적 드론 피격 판정 -> 처치 + 발도 게이지 +50%
+                let hitAnyEnemy = false;
+                for (const enemy of currentEnemies) {
+                    if (!enemy.alive) continue;
+                    const dist = Math.hypot(enemy.x - hitCenterX, enemy.y - hitCenterY);
+                    if (dist <= enemy.radius + hitRadius) {
+                        executeEnemy(enemy, attackDir, false);
+                        addIaidoGauge(50);
+                        hitAnyEnemy = true;
+                    }
+                }
+
+                // 2) 날아오는 적 탄환 튕겨내기 (눈꽃 반사탄 전환)
+                for (const proj of projectiles) {
+                    if (proj.reflected) continue;
+                    const dist = Math.hypot(proj.x - hitCenterX, proj.y - hitCenterY);
+                    if (dist <= proj.radius + hitRadius + 10) {
+                        proj.reflected = true;
+                        if (state.isTutorial) state.tutFlags.reflected = true;
+
+                        // 가장 가까운 적 드론 방향으로 반사 조준, 없으면 공격 방향으로 반사
+                        let nearestEnemy = null;
+                        let bestDist = Infinity;
+                        for (const enemy of currentEnemies) {
+                            if (!enemy.alive) continue;
+                            const d = Math.hypot(enemy.x - proj.x, enemy.y - proj.y);
+                            if (d < bestDist) {
+                                bestDist = d;
+                                nearestEnemy = enemy;
+                            }
+                        }
+
+                        const reflectSpeed = 760;
+                        if (nearestEnemy) {
+                            const ang = Math.atan2(nearestEnemy.y - proj.y, nearestEnemy.x - proj.x);
+                            proj.vx = Math.cos(ang) * reflectSpeed;
+                            proj.vy = Math.sin(ang) * reflectSpeed;
+                        } else {
+                            proj.vx = attackDir * reflectSpeed;
+                            proj.vy = -40;
+                        }
+
+                        state.hitstopTimer = 0.04;
+                        triggerShake(0.12, 6);
+                        sound.playIaido();
+                        spawnSnowFlakeCrystal(proj.x, proj.y, 18);
+                        spawnParticles(proj.x, proj.y, '#e0f2fe', 16, 260);
+                        spawnParticles(proj.x, proj.y, '#38bdf8', 10, 200);
+                    }
+                }
+
+                if (hitAnyEnemy) {
+                    state.hitstopTimer = 0.045;
+                    triggerShake(0.14, 7);
+                }
+            }
+
+            function triggerIaido() {
+                if (!state.running || state.paused || state.iaidoActive) return;
+
+                // 연속 발도 유예 시간(1.0초) 내 재입력 시 게이지 없이 연속 발동
+                if (state.iaidoComboTimer > 0) {
+                    state.iaidoComboTimer = 0;
+                    state.iaidoComboCount++;
+                    executeIaidoDash(true);
+                    return;
+                }
+
+                // 첫 발도는 게이지 100% 필요
+                if (state.iaidoGauge < 100) return;
+
+                state.iaidoGauge = 0;
+                state.iaidoComboCount = 1;
+                executeIaidoDash(false);
+            }
+
+            function executeIaidoDash(isChain) {
+                state.iaidoActive = true;
+                state.iaidoTimer = 0.17;
+                state.iaidoHitIds.clear();
+                player.grounded = false;
+                state.canAirJump = true;
+                state.canDash = true;
+
+                // 첫 발도 및 연속 발도 모두 주변 생존 드론 자동 추적
+                let targetEnemy = null;
+                let bestDist = 680;
+                for (const enemy of currentEnemies) {
+                    if (!enemy.alive) continue;
+                    const d = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        targetEnemy = enemy;
+                    }
+                }
+
+                if (targetEnemy) {
+                    const ang = Math.atan2(targetEnemy.y - player.y, targetEnemy.x - player.x);
+                    state.iaidoDirX = Math.cos(ang);
+                    state.iaidoDirY = Math.sin(ang);
+                    player.facing = state.iaidoDirX >= 0 ? 1 : -1;
+                } else {
+                    const inputDir = state.keys.left ? -1 : (state.keys.right ? 1 : player.facing);
+                    player.facing = inputDir;
+                    state.iaidoDirX = inputDir;
+                    state.iaidoDirY = 0;
+                }
+
+                const dashSpeed = 1680;
+                player.vx = state.iaidoDirX * dashSpeed;
+                player.vy = state.iaidoDirY * dashSpeed;
+
+                sound.playIaido();
+                triggerShake(0.16, 8);
+                spawnSlashEffect(player.x, player.y, Math.atan2(state.iaidoDirY, state.iaidoDirX), isChain ? '#fde047' : '#ffffff', 120);
+                spawnParticles(player.x, player.y, '#facc15', 18, 340);
+            }
+
+            function executeEnemy(enemy, hitDir, fromIaido) {
+                if (!enemy.alive) return;
+                enemy.alive = false;
+                state.kills++;
+                state.combo++;
+                state.comboTimer = 3.2;
+
+                if (state.combo >= 2) {
+                    const badge = document.getElementById('comboBadge');
+                    badge.classList.remove('hidden');
+                    document.getElementById('comboCount').textContent = state.combo;
+                }
+
+                sound.playExecute();
+                spawnParticles(enemy.x, enemy.y, '#f43f5e', 24, 380);
+                spawnParticles(enemy.x, enemy.y, '#facc15', 14, 280);
+                spawnSlashEffect(enemy.x, enemy.y, (Math.random() - 0.5) * 1.1, fromIaido ? '#fde047' : '#ffffff', 88);
+
+                if (fromIaido) {
+                    // 발도 명중 시 위로 튕겨 오르며 1.0초간 연속 발도 입력 가능
+                    player.vy = -510;
+                    player.vx = (hitDir || player.facing) * 260;
+                    player.grounded = false;
+                    state.canAirJump = true;
+                    state.canDash = true;
+                    state.iaidoComboTimer = 1.0;
+                    state.hitstopTimer = 0.055;
+                    triggerShake(0.2, 11);
+                }
+            }
+
+            /**
+             * ============================================================================
+             * 5. 이펙트 & 파티클 헬퍼
+             * ============================================================================
+             */
+            function triggerShake(duration, intensity) {
+                state.shakeTime = Math.max(state.shakeTime, duration);
+                state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
+            }
+
+            function spawnParticles(x, y, color, count, speedMax) {
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 40 + Math.random() * speedMax;
+                    particles.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        life: 0.24 + Math.random() * 0.28,
+                        maxLife: 0.52,
+                        size: 2 + Math.random() * 3.5,
+                        color
+                    });
+                }
+            }
+
+            function spawnSlashEffect(x, y, angle, color, length) {
+                slashEffects.push({
+                    x,
+                    y,
+                    angle,
+                    color,
+                    length: length || 80,
+                    life: 0.2,
+                    maxLife: 0.2
+                });
+            }
+
+            function spawnSnowFlakeCrystal(x, y, size) {
+                for (let i = 0; i < 6; i++) {
+                    const ang = (Math.PI / 3) * i;
+                    slashEffects.push({
+                        x,
+                        y,
+                        angle: ang,
+                        color: '#e0f2fe',
+                        length: size || 16,
+                        life: 0.24,
+                        maxLife: 0.24
+                    });
+                }
+            }
+
+            /**
+             * ============================================================================
+             * 6. 메인 업데이트 루프
+             * ============================================================================
+             */
+            function update(rawDt) {
+                if (!state.running || state.paused) return;
+
+                if (state.hitstopTimer > 0) {
+                    state.hitstopTimer -= rawDt;
+                    updateCamera(rawDt);
+                    return;
+                }
+
+                const dt = rawDt;
+                state.timeElapsed += dt;
+
+                if (!state.isTutorial) {
+                    state.timeRemaining -= dt;
+                    if (state.timeRemaining <= 0) {
+                        state.timeRemaining = 0;
+                        loadStage(state.stageIdx, false);
+                        return;
+                    }
+                }
+
+                if (state.attackCooldown > 0) state.attackCooldown -= dt;
+                if (state.attackSwingTimer > 0) state.attackSwingTimer -= dt;
+                if (state.dashInvulnTimer > 0) state.dashInvulnTimer -= dt;
+                if (state.iaidoComboTimer > 0) state.iaidoComboTimer -= dt;
+                if (state.shakeTime > 0) state.shakeTime -= dt;
+
+                if (state.comboTimer > 0) {
+                    state.comboTimer -= dt;
+                    if (state.comboTimer <= 0) {
+                        state.combo = 0;
+                        document.getElementById('comboBadge').classList.add('hidden');
+                    }
+                }
+
+                // 1) 적 드론 이동 & 사격 업데이트
+                for (const enemy of currentEnemies) {
+                    if (!enemy.alive) continue;
+                    if (!enemy.stationary) {
+                        enemy.phase += enemy.speed * dt;
+                        enemy.x = enemy.startX + Math.sin(enemy.phase) * enemy.range;
+                        enemy.y = enemy.startY + Math.cos(enemy.phase * 1.3) * (enemy.range * 0.22);
+                    }
+
+                    if (enemy.shootRate > 0) {
+                        enemy.shootTimer -= dt;
+                        if (enemy.shootTimer <= 0) {
+                            enemy.shootTimer = enemy.shootRate;
+                            const ang = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+                            const spd = enemy.stationary ? 330 : 390;
+                            projectiles.push({
+                                x: enemy.x,
+                                y: enemy.y,
+                                vx: Math.cos(ang) * spd,
+                                vy: Math.sin(ang) * spd,
+                                radius: 7,
+                                reflected: false,
+                                life: 4.5
+                            });
+                        }
+                    }
+                }
+
+                // 2) 투사체(탄환) 업데이트 & 충돌 체크
+                for (let i = projectiles.length - 1; i >= 0; i--) {
+                    const proj = projectiles[i];
+                    proj.x += proj.vx * dt;
+                    proj.y += proj.vy * dt;
+                    proj.life -= dt;
+
+                    if (proj.reflected && Math.random() < 0.55) {
+                        spawnParticles(proj.x, proj.y, '#bae6fd', 1, 45);
+                    }
+
+                    if (proj.life <= 0 || proj.x < -200 || proj.x > 1600 || proj.y < -200 || proj.y > 900) {
+                        projectiles.splice(i, 1);
+                        continue;
+                    }
+
+                    if (proj.reflected) {
+                        // 반사된 눈꽃 탄환이 적 드론 명중 시 처치 + 발도 게이지 충전
+                        let hitDrone = false;
+                        for (const enemy of currentEnemies) {
+                            if (!enemy.alive) continue;
+                            if (Math.hypot(proj.x - enemy.x, proj.y - enemy.y) <= enemy.radius + proj.radius + 6) {
+                                executeEnemy(enemy, proj.vx >= 0 ? 1 : -1, false);
+                                addIaidoGauge(50);
+                                spawnSnowFlakeCrystal(enemy.x, enemy.y, 26);
+                                hitDrone = true;
+                                break;
+                            }
+                        }
+                        if (hitDrone) {
+                            projectiles.splice(i, 1);
+                            continue;
+                        }
+                    } else {
+                        // 플레이어 피격 판정 (발도 중 · 연속 발도 유예 중 · 대시 무적 중에는 무적)
+                        const isInvulnerable = state.iaidoActive || state.iaidoComboTimer > 0 || state.dashInvulnTimer > 0;
+                        if (Math.hypot(proj.x - player.x, proj.y - player.y) <= player.radius + proj.radius) {
+                            projectiles.splice(i, 1);
+                            if (isInvulnerable) {
+                                spawnSnowFlakeCrystal(proj.x, proj.y, 16);
+                                spawnParticles(proj.x, proj.y, '#fde047', 10, 180);
+                            } else {
+                                // 피격 시 즉시 사망 및 현재 스테이지/튜토리얼 재시작
+                                triggerShake(0.24, 14);
+                                sound.playExecute();
+                                spawnParticles(player.x, player.y, '#f43f5e', 24, 340);
+                                loadStage(state.stageIdx, state.isTutorial);
+                                return;
+                            }
+                            continue;
+                        }
+                    }
+                }
+
+                // 3) 플레이어 물리 & 발도 돌진 이동
+                const moveInput = (state.keys.right ? 1 : 0) - (state.keys.left ? 1 : 0);
+                if (moveInput !== 0 && state.isTutorial) {
+                    state.tutFlags.moved = true;
+                }
+
+                if (state.iaidoActive) {
+                    state.iaidoTimer -= dt;
+                    player.x += player.vx * dt;
+                    player.y += player.vy * dt;
+
+                    // 발도 경로상 적 일섬 처치
+                    for (const enemy of currentEnemies) {
+                        if (!enemy.alive || state.iaidoHitIds.has(enemy.id)) continue;
+                        if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= enemy.radius + player.radius + 26) {
+                            state.iaidoHitIds.add(enemy.id);
+                            executeEnemy(enemy, state.iaidoDirX >= 0 ? 1 : -1, true);
+                        }
+                    }
+
+                    if (state.iaidoTimer <= 0) {
+                        state.iaidoActive = false;
+                        player.vx *= 0.35;
+                        player.vy *= 0.35;
+                    }
+                } else {
+                    if (moveInput !== 0) {
+                        player.facing = moveInput;
+                    }
+
+                    const gravity = 1580;
+                    player.vy += gravity * dt;
+
+                    if (player.grounded) {
+                        const targetVx = moveInput * 450;
+                        player.vx += (targetVx - player.vx) * Math.min(1, 20 * dt);
+                    } else {
+                        player.vx += moveInput * 1280 * dt;
+                        player.vx *= Math.pow(0.92, dt * 60);
+                    }
+
+                    player.x += player.vx * dt;
+                    player.y += player.vy * dt;
+                }
+
+                // 좌우 훈련장 벽 경계 제한
+                if (player.x < 110) {
+                    player.x = 110;
+                    if (player.vx < 0) player.vx = 0;
+                } else if (player.x > 1170) {
+                    player.x = 1170;
+                    if (player.vx > 0) player.vx = 0;
+                }
+
+                // 4) 지형 충돌 (발도 돌진 중에는 메인 바닥을 제외한 공중 발판을 통과)
+                player.grounded = false;
+                for (let idx = 0; idx < currentPlatforms.length; idx++) {
+                    const plat = currentPlatforms[idx];
+                    if (state.iaidoActive && idx > 0) continue;
+
+                    const closestX = Math.max(plat.x, Math.min(player.x, plat.x + plat.w));
+                    const closestY = Math.max(plat.y, Math.min(player.y, plat.y + plat.h));
+                    const distX = player.x - closestX;
+                    const distY = player.y - closestY;
+                    const distSq = distX * distX + distY * distY;
+
+                    if (distSq < player.radius * player.radius) {
+                        const dist = Math.sqrt(distSq) || 0.001;
+                        const overlap = player.radius - dist;
+                        const nx = distX / dist;
+                        const ny = distY / dist;
+
+                        player.x += nx * overlap;
+                        player.y += ny * overlap;
+
+                        if (ny < -0.65 && player.vy >= 0) {
+                            player.vy = 0;
+                            player.grounded = true;
+                            state.canAirJump = true;
+                            state.canDash = true;
+                        } else if (ny > 0.65 && player.vy < 0) {
+                            player.vy = 0;
+                        } else if (Math.abs(nx) > 0.65) {
+                            player.vx = 0;
+                        }
+                    }
+                }
+
+                if (player.y > 760) {
+                    player.x = 640;
+                    player.y = 420;
+                    player.vx = 0;
+                    player.vy = 0;
+                }
+
+                // 5) 웨이브 및 튜토리얼 진행 판정
+                const aliveCount = currentEnemies.filter(e => e.alive).length;
+                if (state.isTutorial) {
+                    if (state.tutorialStep === 0) {
+                        if (state.tutFlags.moved && state.tutFlags.jumped && state.tutFlags.dashed) {
+                            loadTutorialStep(1);
+                        }
+                    } else if (state.tutorialStep === 1) {
+                        if (aliveCount === 0) {
+                            loadTutorialStep(2);
+                        }
+                    } else if (state.tutorialStep === 2) {
+                        if (aliveCount === 0) {
+                            loadTutorialStep(3);
+                        }
+                    } else if (state.tutorialStep === 3) {
+                        if (aliveCount === 0) {
+                            completeStage();
+                            return;
+                        } else if (state.iaidoGauge < 100 && !state.iaidoActive && state.iaidoComboTimer <= 0) {
+                            // 4단계 튜토리얼에서는 발도 연습이 끊기지 않도록 게이지 자동 보충
+                            state.iaidoGauge = 100;
+                        }
+                    }
+                } else if (aliveCount === 0) {
+                    const stageData = STAGES[state.stageIdx];
+                    if (state.waveIdx + 1 < stageData.waves.length) {
+                        state.waveIdx++;
+                        spawnWaveEnemies(stageData.waves[state.waveIdx]);
+                        spawnParticles(player.x, player.y - 30, '#c4b5fd', 18, 260);
+                    } else {
+                        completeStage();
+                        return;
+                    }
+                }
+
+                updateVisualEffects(dt);
+                updateCamera(dt);
+                updateHUD();
+            }
+
+            function completeStage() {
+                state.running = false;
+                sound.playClear();
+                document.getElementById('tutorialBanner').classList.add('hidden');
+
+                const clearTitle = document.getElementById('clearTitle');
+                const nextBtn = document.getElementById('btnNextStage');
+                const retryTutBtn = document.getElementById('btnRetryTutorial');
+
+                document.getElementById('clearTime').textContent = `${state.timeElapsed.toFixed(2)}s`;
+                document.getElementById('clearKills').textContent = `${state.kills} 기`;
+
+                if (state.isTutorial) {
+                    clearTitle.textContent = '튜토리얼 수료 완료!';
+                    nextBtn.textContent = '실전 훈련장 출격 ▶';
+                    retryTutBtn.classList.remove('hidden');
+                } else {
+                    clearTitle.textContent = `${STAGES[state.stageIdx].name.split(':')[0]} 완료!`;
+                    retryTutBtn.classList.add('hidden');
+                    if (state.stageIdx === STAGES.length - 1) {
+                        nextBtn.textContent = '처음부터 다시 도전 ↻';
+                    } else {
+                        nextBtn.textContent = '다음 훈련 코스 ▶';
+                    }
+                }
+
+                document.getElementById('clearModal').classList.remove('hidden');
+            }
+
+            function updateVisualEffects(dt) {
+                const speed = Math.hypot(player.vx, player.vy);
+                if (speed > 560 || state.iaidoActive || state.dashInvulnTimer > 0) {
+                    if (Math.random() < 0.75) {
+                        player.afterimages.push({
+                            x: player.x,
+                            y: player.y,
+                            life: 0.16,
+                            color: state.iaidoActive ? '#fde047' : (state.dashInvulnTimer > 0 ? '#fda4af' : '#ffffff')
+                        });
+                    }
+                }
+                for (let i = player.afterimages.length - 1; i >= 0; i--) {
+                    player.afterimages[i].life -= dt;
+                    if (player.afterimages[i].life <= 0) player.afterimages.splice(i, 1);
+                }
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vy += 420 * dt;
+                    p.life -= dt;
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+
+                for (let i = slashEffects.length - 1; i >= 0; i--) {
+                    slashEffects[i].life -= dt;
+                    if (slashEffects[i].life <= 0) slashEffects.splice(i, 1);
+                }
+
+                for (const s of snowflakes) {
+                    s.phase += 1.6 * dt;
+                    s.x += s.drift + Math.sin(s.phase) * 0.4;
+                    s.y += s.speedY;
+                    if (s.y > height + 20) {
+                        s.y = -20;
+                        s.x = Math.random() * width;
+                    }
+                    if (s.x < -20) s.x += width + 40;
+                    if (s.x > width + 20) s.x -= width + 40;
+                }
+            }
+
+            function updateCamera(dt) {
+                const targetCamX = 640 - width * 0.5 + (player.x - 640) * 0.25;
+                const targetCamY = 340 - height * 0.52 + (player.y - 400) * 0.2;
+                state.camera.x += (targetCamX - state.camera.x) * Math.min(1, 8 * dt);
+                state.camera.y += (targetCamY - state.camera.y) * Math.min(1, 8 * dt);
+            }
+
+            /**
+             * ============================================================================
+             * 7. 보랏빛 겨울 설경 & 캐릭터·전투 그래픽 렌더링
+             * ============================================================================
+             */
+            function render() {
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+                skyGrad.addColorStop(0, '#09081c');
+                skyGrad.addColorStop(0.45, '#19143d');
+                skyGrad.addColorStop(0.8, '#2d2363');
+                skyGrad.addColorStop(1, '#433587');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, width, height);
+
+                const moonX = width * 0.78 - state.camera.x * 0.02;
+                const moonY = height * 0.18;
+                const moonGrad = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 165);
+                moonGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+                moonGrad.addColorStop(0.28, 'rgba(221, 214, 254, 0.5)');
+                moonGrad.addColorStop(0.65, 'rgba(139, 92, 246, 0.18)');
+                moonGrad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+                ctx.fillStyle = moonGrad;
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, 165, 0, Math.PI * 2);
+                ctx.fill();
+
+                for (const b of bgBuildings) {
+                    const bx = b.x - state.camera.x * b.layer;
+                    const by = height - b.h + 90 - state.camera.y * (b.layer * 0.2);
+                    if (bx + b.w < -120 || bx > width + 120) continue;
+
+                    ctx.fillStyle = b.layer < 0.22 ? '#120f30' : '#191542';
+                    ctx.fillRect(bx, by, b.w, b.h + 320);
+
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 18, by);
+                    ctx.quadraticCurveTo(bx + b.w / 2, by - 22, bx + b.w + 18, by);
+                    ctx.lineTo(bx + b.w, by + 10);
+                    ctx.lineTo(bx, by + 10);
+                    ctx.closePath();
+                    ctx.fillStyle = '#221c54';
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(237, 233, 254, 0.6)';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 16, by - 1);
+                    ctx.quadraticCurveTo(bx + b.w / 2, by - 23, bx + b.w + 16, by - 1);
+                    ctx.stroke();
+                }
+
+                for (const tree of bgTrees) {
+                    const tx = tree.x - state.camera.x * tree.layer;
+                    const baseY = height + 40 - state.camera.y * (tree.layer * 0.35);
+                    if (tx < -180 || tx > width + 180) continue;
+
+                    const topY = baseY - tree.h;
+                    ctx.strokeStyle = tree.layer > 0.58 ? '#141133' : '#1d1847';
+                    ctx.lineWidth = tree.trunkW;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(tx, baseY);
+                    ctx.lineTo(tx, topY);
+                    ctx.stroke();
+
+                    for (const br of tree.branches) {
+                        const startY = baseY - br.yOffset;
+                        const endX = tx + Math.sin(br.angle) * br.len;
+                        const endY = startY - Math.cos(br.angle) * br.len * 0.65;
+
+                        ctx.strokeStyle = tree.layer > 0.58 ? '#171338' : '#211b52';
+                        ctx.lineWidth = Math.max(2.5, tree.trunkW * 0.45);
+                        ctx.beginPath();
+                        ctx.moveTo(tx, startY);
+                        ctx.lineTo(endX, endY);
+                        ctx.stroke();
+
+                        ctx.strokeStyle = tree.layer > 0.58 ? 'rgba(245, 243, 255, 0.8)' : 'rgba(221, 214, 254, 0.5)';
+                        ctx.lineWidth = Math.max(2, tree.trunkW * 0.34);
+                        ctx.beginPath();
+                        ctx.moveTo(tx, startY - 2);
+                        ctx.lineTo(endX, endY - 2.5);
+                        ctx.stroke();
+                    }
+                }
+
+                for (const lamp of bgStreetlights) {
+                    const lx = lamp.x - state.camera.x * lamp.layer;
+                    const baseY = height + 40 - state.camera.y * (lamp.layer * 0.35);
+                    if (lx < -200 || lx > width + 200) continue;
+
+                    const topY = baseY - lamp.h;
+                    const pulse = 1 + Math.sin(state.timeElapsed * 2.5 + lamp.flickerPhase) * 0.04;
+                    const haloRadius = (lamp.layer > 0.55 ? 130 : 90) * pulse;
+
+                    ctx.strokeStyle = '#120f2e';
+                    ctx.lineWidth = lamp.layer > 0.55 ? 5 : 3.5;
+                    ctx.beginPath();
+                    ctx.moveTo(lx, baseY);
+                    ctx.lineTo(lx, topY);
+                    ctx.stroke();
+
+                    const bloom = ctx.createRadialGradient(lx, topY, 2, lx, topY, haloRadius);
+                    bloom.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+                    bloom.addColorStop(0.2, 'rgba(243, 232, 255, 0.72)');
+                    bloom.addColorStop(0.48, 'rgba(192, 132, 252, 0.28)');
+                    bloom.addColorStop(1, 'rgba(139, 92, 246, 0)');
+                    ctx.fillStyle = bloom;
+                    ctx.beginPath();
+                    ctx.arc(lx, topY, haloRadius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(lx, topY, lamp.layer > 0.55 ? 6.5 : 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.save();
+                let shakeX = 0, shakeY = 0;
+                if (state.shakeTime > 0) {
+                    shakeX = (Math.random() - 0.5) * state.shakeIntensity * 2;
+                    shakeY = (Math.random() - 0.5) * state.shakeIntensity * 2;
+                }
+                ctx.translate(-state.camera.x + shakeX, -state.camera.y + shakeY);
+
+                // 발판 렌더링
+                for (const plat of currentPlatforms) {
+                    drawSnowPlatform(plat);
+                }
+
+                // 검격 이펙트 렌더링
+                for (const s of slashEffects) {
+                    const alpha = Math.max(0, s.life / s.maxLife);
+                    ctx.save();
+                    ctx.translate(s.x, s.y);
+                    ctx.rotate(s.angle);
+                    ctx.strokeStyle = s.color || '#ffffff';
+                    ctx.globalAlpha = alpha;
+                    ctx.shadowColor = s.color || '#38bdf8';
+                    ctx.shadowBlur = 16;
+                    ctx.lineWidth = 4.5 * alpha;
+                    ctx.beginPath();
+                    ctx.moveTo(-s.length, 0);
+                    ctx.lineTo(s.length, 0);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 적 드론 렌더링
+                for (const enemy of currentEnemies) {
+                    if (!enemy.alive) continue;
+                    drawDrone(enemy);
+                }
+
+                // 탄환 렌더링 (일반 적 탄환 vs 튕겨낸 눈꽃 반사탄)
+                for (const proj of projectiles) {
+                    ctx.save();
+                    if (proj.reflected) {
+                        ctx.shadowColor = '#bae6fd';
+                        ctx.shadowBlur = 16;
+                        ctx.fillStyle = '#e0f2fe';
+                        ctx.beginPath();
+                        ctx.arc(proj.x, proj.y, proj.radius + 1.5, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // 눈꽃 십자 결정 광채
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 2;
+                        for (let k = 0; k < 3; k++) {
+                            const ang = state.timeElapsed * 8 + (Math.PI / 3) * k;
+                            ctx.beginPath();
+                            ctx.moveTo(proj.x - Math.cos(ang) * 12, proj.y - Math.sin(ang) * 12);
+                            ctx.lineTo(proj.x + Math.cos(ang) * 12, proj.y + Math.sin(ang) * 12);
+                            ctx.stroke();
+                        }
+                    } else {
+                        ctx.shadowColor = '#f43f5e';
+                        ctx.shadowBlur = 12;
+                        ctx.fillStyle = '#fb7185';
+                        ctx.beginPath();
+                        ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#fff1f2';
+                        ctx.beginPath();
+                        ctx.arc(proj.x, proj.y, proj.radius * 0.45, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                // 플레이어 캐릭터 렌더링
+                drawPlayer();
+
+                // 파티클 렌더링
+                for (const p of particles) {
+                    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                    ctx.fillStyle = p.color;
+                    ctx.shadowColor = p.color;
+                    ctx.shadowBlur = 8;
+                    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+                }
+                ctx.globalAlpha = 1.0;
+                ctx.shadowBlur = 0;
+
+                ctx.restore();
+
+                // 전경 함박눈 렌더링
+                for (const s of snowflakes) {
+                    ctx.save();
+                    if (s.isBokeh) {
+                        const grad = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 1.8);
+                        grad.addColorStop(0, `rgba(255, 255, 255, ${s.alpha})`);
+                        grad.addColorStop(0.5, `rgba(233, 213, 255, ${s.alpha * 0.5})`);
+                        grad.addColorStop(1, 'rgba(233, 213, 255, 0)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, s.r * 1.8, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.fillStyle = `rgba(248, 250, 252, ${s.alpha})`;
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+            }
+
+            function drawSnowPlatform(plat) {
+                const bodyGrad = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.h);
+                bodyGrad.addColorStop(0, '#1e1b4b');
+                bodyGrad.addColorStop(1, '#0f0d29');
+                ctx.fillStyle = bodyGrad;
+                ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+                ctx.strokeStyle = '#a78bfa';
+                ctx.lineWidth = 2;
+                ctx.shadowColor = '#a78bfa';
+                ctx.shadowBlur = 10;
+                ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+                ctx.shadowBlur = 0;
+
+                if (plat.roof) {
+                    const snowGrad = ctx.createLinearGradient(0, plat.y - 10, 0, plat.y);
+                    snowGrad.addColorStop(0, '#ffffff');
+                    snowGrad.addColorStop(1, '#ddd6fe');
+                    ctx.fillStyle = snowGrad;
+                    ctx.shadowColor = '#e9d5ff';
+                    ctx.shadowBlur = 8;
+                    ctx.beginPath();
+                    ctx.roundRect(plat.x - 6, plat.y - 8, plat.w + 12, 6, 3);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            }
+
+            function drawDrone(enemy) {
+                const { x, y } = enemy;
+                ctx.save();
+                ctx.fillStyle = '#1e1b4b';
+                ctx.strokeStyle = '#f43f5e';
+                ctx.lineWidth = 2.5;
+                ctx.shadowColor = '#f43f5e';
+                ctx.shadowBlur = 14;
+
+                ctx.beginPath();
+                ctx.moveTo(x - 24, y - 6);
+                ctx.lineTo(x + 24, y - 6);
+                ctx.lineTo(x + 14, y + 12);
+                ctx.lineTo(x - 14, y + 12);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#fb7185';
+                ctx.beginPath();
+                ctx.arc(x, y + 2, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            function drawPlayer() {
+                const size = player.radius * 1.9;
+                const half = size / 2;
+
+                // 고속 이동/대시/발도 잔상
+                for (const img of player.afterimages) {
+                    ctx.save();
+                    ctx.globalAlpha = (img.life / 0.16) * 0.45;
+                    ctx.fillStyle = img.color;
+                    ctx.fillRect(img.x - half, img.y - half, size, size);
+                    ctx.restore();
+                }
+
+                ctx.save();
+                ctx.translate(player.x, player.y);
+
+                // 무적 상태(발도 또는 대시 무적) 아우라 테두리
+                if (state.iaidoActive || state.iaidoComboTimer > 0) {
+                    ctx.strokeStyle = 'rgba(253, 224, 71, 0.9)';
+                    ctx.shadowColor = '#facc15';
+                    ctx.shadowBlur = 18;
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeRect(-half - 5, -half - 5, size + 10, size + 10);
+                } else if (state.dashInvulnTimer > 0) {
+                    ctx.strokeStyle = 'rgba(251, 113, 133, 0.9)';
+                    ctx.shadowColor = '#f43f5e';
+                    ctx.shadowBlur = 16;
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeRect(-half - 4, -half - 4, size + 8, size + 8);
+                }
+
+                // 캐릭터 본체 (하얀 단색)
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-half, -half, size, size);
+
+                ctx.restore();
+            }
+
+            function updateHUD() {
+                const stageDisplay = document.getElementById('stageDisplay');
+                const timerDisplay = document.getElementById('timerDisplay');
+                const remainDisplay = document.getElementById('remainDisplay');
+                const killDisplay = document.getElementById('killDisplay');
+                const iaidoBar = document.getElementById('iaidoGaugeBar');
+                const iaidoText = document.getElementById('iaidoGaugeText');
+                const btnIaido = document.getElementById('btnIaido');
+
+                if (state.isTutorial) {
+                    stageDisplay.textContent = `튜토리얼 · 단계 ${state.tutorialStep + 1}/${TUTORIAL_STAGE.steps.length}`;
+                    timerDisplay.textContent = '연습 모드';
+                } else {
+                    const sData = STAGES[state.stageIdx];
+                    stageDisplay.textContent = `훈련장 ${state.stageIdx + 1}/${STAGES.length} · 웨이브 ${state.waveIdx + 1}/${sData.waves.length}`;
+                    timerDisplay.textContent = `${state.timeRemaining.toFixed(2)}s`;
+                }
+
+                const aliveCount = currentEnemies.filter(e => e.alive).length;
+                remainDisplay.textContent = aliveCount;
+                killDisplay.textContent = state.kills;
+
+                const gaugePct = Math.round(state.iaidoGauge);
+                iaidoBar.style.width = `${gaugePct}%`;
+                iaidoText.textContent = state.iaidoComboTimer > 0 ? '연속발도!' : `${gaugePct}%`;
+
+                if (gaugePct >= 100 || state.iaidoComboTimer > 0) {
+                    btnIaido.classList.add('ready');
+                } else {
+                    btnIaido.classList.remove('ready');
+                }
+            }
+
+            /**
+             * ============================================================================
+             * 8. 입력 & UI 이벤트 바인딩 및 메인 애니메이션 루프
+             * ============================================================================
+             */
+            function startGameSession(tutorialMode) {
+                sound.init();
+                sound.startBGM();
+                document.getElementById('startModal').classList.add('hidden');
+                document.getElementById('clearModal').classList.add('hidden');
+                document.getElementById('guideModal').classList.add('hidden');
+                state.paused = false;
+                state.running = true;
+                loadStage(0, tutorialMode);
+            }
+
+            document.getElementById('btnStartGame').addEventListener('click', () => startGameSession(false));
+            document.getElementById('btnStartTutorial').addEventListener('click', () => startGameSession(true));
+
+            document.getElementById('btnStartGuide').addEventListener('click', () => {
+                document.getElementById('guideModal').classList.remove('hidden');
+            });
+            document.getElementById('btnGuide').addEventListener('click', () => {
+                state.paused = true;
+                document.getElementById('guideModal').classList.remove('hidden');
+            });
+            const closeGuide = () => {
+                document.getElementById('guideModal').classList.add('hidden');
+                if (state.running) state.paused = false;
+            };
+            document.getElementById('btnCloseGuide').addEventListener('click', closeGuide);
+            document.getElementById('btnResumeGuide').addEventListener('click', closeGuide);
+
+            document.getElementById('btnHome').addEventListener('click', () => {
+                state.running = false;
+                state.paused = false;
+                document.getElementById('tutorialBanner').classList.add('hidden');
+                document.getElementById('clearModal').classList.add('hidden');
+                document.getElementById('startModal').classList.remove('hidden');
+            });
+
+            document.getElementById('btnClearHome').addEventListener('click', () => {
+                state.running = false;
+                document.getElementById('clearModal').classList.add('hidden');
+                document.getElementById('startModal').classList.remove('hidden');
+            });
+
+            document.getElementById('btnRestart').addEventListener('click', () => {
+                if (!document.getElementById('startModal').classList.contains('hidden')) return;
+                document.getElementById('clearModal').classList.add('hidden');
+                state.paused = false;
+                state.running = true;
+                loadStage(state.stageIdx, state.isTutorial);
+            });
+
+            document.getElementById('btnNextStage').addEventListener('click', () => {
+                document.getElementById('clearModal').classList.add('hidden');
+                state.running = true;
+                state.paused = false;
+                if (state.isTutorial) {
+                    loadStage(0, false);
+                } else {
+                    loadStage(state.stageIdx + 1, false);
+                }
+            });
+
+            document.getElementById('btnRetryTutorial').addEventListener('click', () => {
+                document.getElementById('clearModal').classList.add('hidden');
+                state.running = true;
+                state.paused = false;
+                loadStage(0, true);
+            });
+
+            document.getElementById('btnSound').addEventListener('click', () => {
+                const enabled = sound.toggle();
+                document.getElementById('soundIcon').textContent = enabled ? '🔊' : '🔇';
+            });
+
+            // 키보드 입력
+            window.addEventListener('keydown', (e) => {
+                if (e.repeat) return;
+                const code = e.code;
+                if (code === 'KeyA' || code === 'ArrowLeft') state.keys.left = true;
+                if (code === 'KeyD' || code === 'ArrowRight') state.keys.right = true;
+                if (code === 'KeyW' || code === 'ArrowUp' || code === 'Space') {
+                    e.preventDefault();
+                    triggerJump();
+                }
+                if (code === 'ShiftLeft' || code === 'ShiftRight') {
+                    e.preventDefault();
+                    triggerDash();
+                }
+                if (code === 'KeyJ' || code === 'KeyZ') {
+                    triggerNormalAttack();
+                }
+                if (code === 'KeyK' || code === 'KeyX') {
+                    triggerIaido();
+                }
+                if (code === 'KeyR') {
+                    if (document.getElementById('startModal').classList.contains('hidden')) {
+                        document.getElementById('clearModal').classList.add('hidden');
+                        state.paused = false;
+                        state.running = true;
+                        loadStage(state.stageIdx, state.isTutorial);
+                    }
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                const code = e.code;
+                if (code === 'KeyA' || code === 'ArrowLeft') state.keys.left = false;
+                if (code === 'KeyD' || code === 'ArrowRight') state.keys.right = false;
+            });
+
+            // 모바일 & 마우스 터치 버튼 바인딩
+            function bindHoldButton(btnId, onDown, onUp) {
+                const el = document.getElementById(btnId);
+                const start = (e) => {
+                    e.preventDefault();
+                    el.classList.add('active');
+                    onDown();
+                };
+                const end = (e) => {
+                    e.preventDefault();
+                    el.classList.remove('active');
+                    if (onUp) onUp();
+                };
+                el.addEventListener('touchstart', start, { passive: false });
+                el.addEventListener('touchend', end, { passive: false });
+                el.addEventListener('touchcancel', end, { passive: false });
+                el.addEventListener('mousedown', start);
+                el.addEventListener('mouseup', end);
+                el.addEventListener('mouseleave', end);
+            }
+
+            bindHoldButton('btnLeft', () => { state.keys.left = true; }, () => { state.keys.left = false; });
+            bindHoldButton('btnRight', () => { state.keys.right = true; }, () => { state.keys.right = false; });
+            bindHoldButton('btnJump', () => triggerJump());
+            bindHoldButton('btnDash', () => triggerDash());
+            bindHoldButton('btnAttack', () => triggerNormalAttack());
+            bindHoldButton('btnIaido', () => triggerIaido());
+
+            // 초기 배경 스테이지 세팅 (시작 화면 뒤로 전장과 캐릭터가 보이도록 초기화)
+            loadStage(0, false);
+
+            let lastTime = performance.now();
+            function gameLoop(now) {
+                const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+                update(rawDt);
+                render();
+                requestAnimationFrame(gameLoop);
+            }
+
+            window.onload = function () {
+                lastTime = performance.now();
+                requestAnimationFrame(gameLoop);
+            };
+        })();
+    </script>
+</body>
+</html>
+```
